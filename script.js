@@ -25,6 +25,12 @@ function distanceScene(p) {
     return longueur(p) - 1;
 }
 
+function tournerY(v,angle){
+    const vprime= Math.cos(angle)*v[0] - Math.sin(angle)*v[2];
+    const zprime= Math.sin(angle)*v[0] + Math.cos(angle)*v[2];
+    return [vprime, v[1], zprime];
+}
+
 function hasard(x, y, z) {
     const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
     return s - Math.floor(s);
@@ -74,12 +80,6 @@ function caractere(x, y, t) {
         if (d > 10) break;
     }
     return [' ', `rgb(${0}, ${0}, ${0})`];
-}
-
-function tournerY(v,angle){
-    const vprime= Math.cos(angle)*v[0] - Math.sin(angle)*v[2];
-    const zprime= Math.sin(angle)*v[0] + Math.cos(angle)*v[2];
-    return [vprime, v[1], zprime];
 }
 
 function dessiner(temps) {

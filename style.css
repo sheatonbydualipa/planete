@@ -1,16 +1,16 @@
 body {
-  margin: 0;
-  background: #000;
-  overflow: hidden;
+    margin: 0;
+    background: #000;
+    overflow: hidden;
 }
 
 canvas {
-  display: block;
+    display: block;
 }
 
 #taille {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
 }

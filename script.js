@@ -19,7 +19,7 @@ function longueur(v) { return Math.hypot(v[0], v[1], v[2]); }
 function normaliser(v) { const l = longueur(v); return [v[0] / l, v[1] / l, v[2] / l]; }
 function scalaire(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-const SOLEIL = normaliser([1, 0.4, -0.6]);
+const SOLEIL = normaliser([1, 0.4, -2]);
 
 function distanceScene(p) {
     return longueur(p) - 1;
@@ -81,10 +81,26 @@ function caractere(x, y, t) {
         if (dist < 0.001) {
             const normale = normaliser(p);
             const q = tournerY(normale, t * 0.3);
-            const l = 0.1 + 0.9 * Math.max(0, scalaire(normale, SOLEIL));
+            const l = 0.4 + 0.6 * Math.max(0, scalaire(normale, SOLEIL));
             const ch = RAMPE[Math.round(l * (RAMPE.length - 1))];
-            if (fbm(q[0]*2.5, q[1]*2.5, q[2]*2.5) < 0.5) {
-                couleur = [60, 140, 50];
+            const altitude=fbm(q[0]*2.5, q[1]*2.5, q[2]*2.5);
+            if (altitude <= 0.45) {
+                couleur = [10, 35, 110];
+            }
+            else if(altitude<=0.50){
+                couleur= [30, 90, 190];
+            }
+            else if(altitude<=0.52){
+                couleur =[210, 190, 120];
+            }
+            else if(altitude<=0.62){
+                couleur= [50, 120, 45];
+            }
+            else if(altitude<=0.70){
+                couleur= [120, 95, 70];
+            }
+            else if(altitude>0.70){
+                couleur= [240, 240, 240];
             }
 
             if (Math.abs(normale[1]) > 0.8) {       

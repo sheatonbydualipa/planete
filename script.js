@@ -3,7 +3,24 @@ const ctx = canvas.getContext('2d');
 const TAILLE = 14;
 const LARGEUR = TAILLE * 0.6;
 const RAMPE = ' .:-=+*#%@';
+let CAMERA = [0, 0, -2];
 let colonnes, lignes;
+let angleH = 0;
+let angleV = 0;
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowLeft')  angleH -= 0.05;
+  if (e.key === 'ArrowRight') angleH += 0.05;
+  if (e.key === 'ArrowUp')    angleV += 0.05;
+  if (e.key === 'ArrowDown')  angleV -= 0.05;
+  if (e.key === '-') CAMERA[2] -= 0.1;
+  if (e.key === '+') CAMERA[2] += 0.1;
+
+  angleV = Math.max(-1.5, Math.min(1.5, angleV));
+
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+});
+
 
 function redimensionner() {
     canvas.width = window.innerWidth;
@@ -23,6 +40,12 @@ const SOLEIL = normaliser([1, 0.4, -2]);
 
 function distanceScene(p) {
     return longueur(p) - 1;
+}
+
+function tournerX(v, angle) {
+    const yprime = Math.cos(angle) * v[1] - Math.sin(angle) * v[2];
+    const zprime = Math.sin(angle) * v[1] + Math.cos(angle) * v[2];
+    return [v[0], yprime, zprime];
 }
 
 function tournerY(v,angle){
@@ -67,8 +90,8 @@ function caractere(x, y, t) {
     const u = (x * LARGEUR - canvas.width / 2) / (canvas.height / 2);
     const v = -(y * TAILLE - canvas.height / 2) / (canvas.height / 2);
 
-    const camera = [0, 0, -3];
-    const dir = normaliser([u, v, 1.5]);
+    const camera = tournerY(tournerX(CAMERA, angleV), angleH);
+    const dir = tournerY(tournerX(normaliser([u, v, 1.5]), angleV), angleH);
 
     let d = 0;
     let couleur= [20,60,170];
@@ -81,9 +104,12 @@ function caractere(x, y, t) {
         if (dist < 0.001) {
             const normale = normaliser(p);
             const q = tournerY(normale, t * 0.3);
+            const qNuage=tournerY(normale, t*0.5);
             const l = 0.4 + 0.6 * Math.max(0, scalaire(normale, SOLEIL));
             const ch = RAMPE[Math.round(l * (RAMPE.length - 1))];
             const altitude=fbm(q[0]*2.5, q[1]*2.5, q[2]*2.5);
+            const nuages=fbm(qNuage[0]*4+50, qNuage[1]*4, qNuage[2]*4);
+            const couverture=Math.max(0, Math.min(1, (nuages - 0.6) / 0.15));
             if (altitude <= 0.45) {
                 couleur = [10, 35, 110];
             }
@@ -106,7 +132,9 @@ function caractere(x, y, t) {
             if (Math.abs(normale[1]) > 0.8) {       
                 couleur = [255, 255, 255];
             }
-        
+            
+            couleur = [lerp(couleur[0], 255, couverture), lerp(couleur[1], 255, couverture), lerp(couleur[2], 255, couverture)];
+
             const r = couleur[0] * l;
             const g = couleur[1] * l;
             const b = couleur[2] * l;

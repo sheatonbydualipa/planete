@@ -51,6 +51,18 @@ function bruit(x, y, z) {
     return lerp(lerp(a, b, fy), lerp(c, d, fy), fz);
 }
 
+function fbm(x, y, z) {
+    let echelle=1;
+    let force=0.5;
+    let somme=0;
+    for(let couche=0; couche<4; couche++){
+        somme=somme+bruit(x*echelle,y*echelle,z*echelle)*force;
+        echelle=echelle*2;
+        force=force*0.5;
+    }
+    return somme/0.9375;
+}
+
 function caractere(x, y, t) {
     const u = (x * LARGEUR - canvas.width / 2) / (canvas.height / 2);
     const v = -(y * TAILLE - canvas.height / 2) / (canvas.height / 2);
@@ -71,7 +83,7 @@ function caractere(x, y, t) {
             const q = tournerY(normale, t * 0.3);
             const l = 0.1 + 0.9 * Math.max(0, scalaire(normale, SOLEIL));
             const ch = RAMPE[Math.round(l * (RAMPE.length - 1))];
-            if (bruit(q[0]*4, q[1]*4, q[2]*4) < 0.5) {
+            if (fbm(q[0]*2.5, q[1]*2.5, q[2]*2.5) < 0.5) {
                 couleur = [60, 140, 50];
             }
 

@@ -1,7 +1,7 @@
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-const TAILLE = 14;
-const LARGEUR = TAILLE * 0.6;
+let TAILLE = 14;
+let LARGEUR = TAILLE * 0.6;
 const RAMPE = ' .:-=+*#%@';
 let CAMERA = [0, 0, -2];
 let colonnes, lignes;
@@ -30,6 +30,14 @@ function redimensionner() {
 }
 redimensionner();
 window.addEventListener('resize', redimensionner);
+
+const curseur = document.getElementById('taille');
+
+curseur.addEventListener('input', function () {
+    TAILLE = Number(curseur.value);
+    LARGEUR = TAILLE * 0.6;
+    redimensionner();
+});
 
 // ---------- petits outils pour les vecteurs 3D [x, y, z] ----------
 function longueur(v) { return Math.hypot(v[0], v[1], v[2]); }

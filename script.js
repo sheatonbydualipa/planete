@@ -36,6 +36,21 @@ function hasard(x, y, z) {
     return s - Math.floor(s);
 }
 
+function lisser(k) { return k * k * (3 - 2 * k); }
+function lerp(a, b, k) { return a + (b - a) * k; }
+
+function bruit(x, y, z) {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    const fx = lisser(x - ix), fy = lisser(y - iy), fz = lisser(z - iz);
+
+    const a = lerp(hasard(ix, iy, iz), hasard(ix + 1, iy, iz), fx);
+    const b = lerp(hasard(ix, iy + 1, iz), hasard(ix + 1, iy + 1, iz), fx);
+    const c = lerp(hasard(ix, iy, iz + 1), hasard(ix + 1, iy, iz + 1), fx);
+    const d = lerp(hasard(ix, iy + 1, iz + 1), hasard(ix + 1, iy + 1, iz + 1), fx);
+
+    return lerp(lerp(a, b, fy), lerp(c, d, fy), fz);
+}
+
 function caractere(x, y, t) {
     const u = (x * LARGEUR - canvas.width / 2) / (canvas.height / 2);
     const v = -(y * TAILLE - canvas.height / 2) / (canvas.height / 2);
@@ -56,20 +71,14 @@ function caractere(x, y, t) {
             const q = tournerY(normale, t * 0.3);
             const l = 0.1 + 0.9 * Math.max(0, scalaire(normale, SOLEIL));
             const ch = RAMPE[Math.round(l * (RAMPE.length - 1))];
-            const bx = Math.floor(q[0] * 4);
-            const by = Math.floor(q[1] * 4);
-            const bz = Math.floor(q[2] * 4);
-            if (hasard(bx, by, bz) > 0.5) {
+            if (bruit(q[0]*4, q[1]*4, q[2]*4) < 0.5) {
                 couleur = [60, 140, 50];
             }
 
             if (Math.abs(normale[1]) > 0.8) {       
                 couleur = [255, 255, 255];
             }
-            if (Math.abs(normale[1]) < -0.8) {       
-                couleur = [255, 255, 255];
-            }
-            
+        
             const r = couleur[0] * l;
             const g = couleur[1] * l;
             const b = couleur[2] * l;

@@ -7,6 +7,7 @@ let CAMERA = [0, 0, -2];
 let colonnes, lignes;
 let angleH = 0;
 let angleV = 0;
+let cameraActuelle;
 
 document.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowLeft')  angleH -= 0.05;
@@ -98,7 +99,7 @@ function caractere(x, y, t) {
     const u = (x * LARGEUR - canvas.width / 2) / (canvas.height / 2);
     const v = -(y * TAILLE - canvas.height / 2) / (canvas.height / 2);
 
-    const camera = tournerY(tournerX(CAMERA, angleV), angleH);
+    const camera = cameraActuelle;
     const dir = tournerY(tournerX(normaliser([u, v, 1.5]), angleV), angleH);
 
     let d = 0;
@@ -137,7 +138,9 @@ function caractere(x, y, t) {
                 couleur= [240, 240, 240];
             }
 
-            if (Math.abs(normale[1]) > 0.8) {       
+            const irregularite = fbm(q[0] * 5 + 20, q[1] * 5, q[2] * 5);
+            const limite = 0.8 + (irregularite - 0.5) * 0.3;
+            if (Math.abs(normale[1]) > limite) {
                 couleur = [255, 255, 255];
             }
             
@@ -157,17 +160,24 @@ function caractere(x, y, t) {
 
 function dessiner(temps) {
     const t = temps / 1000;
+    cameraActuelle = tournerY(tournerX(CAMERA, angleV), angleH);
+    const fps = 1000 / (temps - (dessiner.dernier || temps - 16));
+    dessiner.dernier = temps;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = TAILLE + 'px monospace';
     ctx.textBaseline = 'top';
     for (let y = 0; y < lignes; y++) {
         for (let x = 0; x < colonnes; x++) {
-            const [a, b] = caractere(x,y,t);
-            ctx.fillStyle=b;
-            ctx.fillText(a, x * LARGEUR, y * TAILLE);
+            const [ch, couleur] = caractere(x, y, t);
+            if (ch === ' ') continue;
+            ctx.fillStyle = couleur;
+            ctx.fillText(ch, x * LARGEUR, y * TAILLE);
         }
     }
+    ctx.fillStyle = '#0f0';
+    ctx.font = '20px monospace';
+    ctx.fillText(Math.round(fps) + ' fps', 10, 10);
     requestAnimationFrame(dessiner);
 }
 requestAnimationFrame(dessiner);

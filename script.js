@@ -8,6 +8,7 @@ let colonnes, lignes;
 let angleH = 0;
 let angleV = 0;
 let cameraActuelle;
+let lune;
 
 document.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowLeft')  angleH -= 0.05;
@@ -46,9 +47,19 @@ function normaliser(v) { const l = longueur(v); return [v[0] / l, v[1] / l, v[2]
 function scalaire(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 const SOLEIL = normaliser([1, 0.4, -2]);
+const RAYON_LUNE = 0.2;
+
+function versLune(p) {
+    return [p[0] - lune[0], p[1] - lune[1], p[2] - lune[2]];
+}
+
+function distanceLune(p) {
+    return longueur(versLune(p)) - RAYON_LUNE;
+}
 
 function distanceScene(p) {
-    return longueur(p) - 1;
+    const dPlanete = longueur(p) - 1;
+    return Math.min(dPlanete, distanceLune(p));
 }
 
 function tournerX(v, angle) {
@@ -108,9 +119,15 @@ function caractere(x, y, t) {
         const p = [camera[0] + dir[0] * d, camera[1] + dir[1] * d, camera[2] + dir[2] * d];
         const dist = distanceScene(p);
 
-        
-
         if (dist < 0.001) {
+            if (distanceLune(p) < 0.01) {
+                const normaleLune = normaliser(versLune(p));
+                const lLune = 0.4 + 0.6 * Math.max(0, scalaire(normaleLune, SOLEIL));
+                const chLune = RAMPE[Math.round(lLune * (RAMPE.length - 1))];
+                const gris = [170, 170, 165];
+                return [chLune, `rgb(${gris[0] * lLune}, ${gris[1] * lLune}, ${gris[2] * lLune})`];
+            }
+           
             const normale = normaliser(p);
             const q = tournerY(normale, t * 0.3);
             const qNuage=tournerY(normale, t*0.5);
@@ -119,6 +136,7 @@ function caractere(x, y, t) {
             const altitude=fbm(q[0]*2.5, q[1]*2.5, q[2]*2.5);
             const nuages=fbm(qNuage[0]*4+50, qNuage[1]*4, qNuage[2]*4);
             const couverture=Math.max(0, Math.min(1, (nuages - 0.6) / 0.15));
+
             if (altitude <= 0.45) {
                 couleur = [10, 35, 110];
             }
@@ -155,12 +173,37 @@ function caractere(x, y, t) {
         d += dist;
         if (d > 10) break;
     }
-    return [' ', `rgb(${0}, ${0}, ${0})`];
+    const alignement = scalaire(dir, SOLEIL);
+
+    if (alignement > 0.9985) {
+        return ['@', 'rgb(255, 245, 200)'];
+    }
+    if (alignement > 0.99) {
+        const force = (alignement - 0.99) / 0.0085;
+        const ch = RAMPE[1 + Math.round(force * 6)];
+        return [ch, `rgb(${255 * force}, ${180 * force}, ${60 * force})`];
+    }
+
+    const bx = Math.floor(dir[0] * 80);
+    const by = Math.floor(dir[1] * 80);
+    const bz = Math.floor(dir[2] * 80);
+
+    if (hasard(bx, by, bz) > 0.995) {
+        const eclat = hasard(bx + 7, by, bz);
+        const scintille = 0.6 + 0.4 * Math.sin(t * 3 + eclat * 50);
+        const lum = Math.round(255 * scintille);
+        const ch = eclat > 0.7 ? '*' : '.';
+        return [ch, `rgb(${lum}, ${lum}, ${lum})`];
+    }
+
+    return [' ', '#000'];
 }
 
 function dessiner(temps) {
     const t = temps / 1000;
     cameraActuelle = tournerY(tournerX(CAMERA, angleV), angleH);
+    const angleLune=t*0.4;
+    lune=[1.5*Math.cos(angleLune),1,1.5*Math.sin(angleLune)];
     const fps = 1000 / (temps - (dessiner.dernier || temps - 16));
     dessiner.dernier = temps;
     ctx.fillStyle = '#000';

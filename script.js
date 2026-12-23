@@ -7,6 +7,7 @@ let CAMERA = [0, 0, -2];
 let colonnes, lignes;
 let angleH = 0;
 let angleV = 0;
+let angleLune=0;
 let cameraActuelle;
 let lune;
 
@@ -47,7 +48,7 @@ function normaliser(v) { const l = longueur(v); return [v[0] / l, v[1] / l, v[2]
 function scalaire(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 const SOLEIL = normaliser([1, 0.4, -2]);
-const RAYON_LUNE = 0.2;
+const RAYON_LUNE = 0.175;
 
 function versLune(p) {
     return [p[0] - lune[0], p[1] - lune[1], p[2] - lune[2]];
@@ -106,6 +107,36 @@ function fbm(x, y, z) {
     return somme/0.9375;
 }
 
+function crateres(q) {
+    const K = 6;
+    const px = q[0] * K, py = q[1] * K, pz = q[2] * K;
+    const ix = Math.floor(px), iy = Math.floor(py), iz = Math.floor(pz);
+
+    let creux = 0, bord = 0;
+
+    for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dz = -1; dz <= 1; dz++) {
+                const bx = ix + dx, by = iy + dy, bz = iz + dz;
+
+                if (hasard(bx, by, bz) < 0.5) continue;
+
+                const cx = bx + hasard(bx + 1, by, bz);
+                const cy = by + hasard(bx, by + 1, bz);
+                const cz = bz + hasard(bx, by, bz + 1);
+
+                const rayon = 0.2 + 0.4 * hasard(bx + 3, by, bz);
+
+                const d = Math.hypot(px - cx, py - cy, pz - cz);
+
+                if (d < rayon) creux = 1;
+                if (Math.abs(d - rayon) < 0.07) bord = 1;
+            }
+        }
+    }
+    return [creux, bord];
+}
+
 function caractere(x, y, t) {
     const u = (x * LARGEUR - canvas.width / 2) / (canvas.height / 2);
     const v = -(y * TAILLE - canvas.height / 2) / (canvas.height / 2);
@@ -124,7 +155,13 @@ function caractere(x, y, t) {
                 const normaleLune = normaliser(versLune(p));
                 const lLune = 0.4 + 0.6 * Math.max(0, scalaire(normaleLune, SOLEIL));
                 const chLune = RAMPE[Math.round(lLune * (RAMPE.length - 1))];
-                const gris = [170, 170, 165];
+                const qLune = tournerY(normaleLune, -angleLune);
+                const mers = fbm(qLune[0] * 3 + 100, qLune[1] * 3, qLune[2] * 3);
+                const sombre = Math.max(0, Math.min(1, (mers - 0.5) / 0.1));
+                let gris = [lerp(175, 95, sombre), lerp(175, 95, sombre), lerp(170, 100, sombre)];
+                const [creux, bord] = crateres(qLune);
+                const facteur = 1 - 0.3 * creux + 0.35 * bord;
+                gris = [gris[0] * facteur, gris[1] * facteur, gris[2] * facteur];
                 return [chLune, `rgb(${gris[0] * lLune}, ${gris[1] * lLune}, ${gris[2] * lLune})`];
             }
            
@@ -202,8 +239,8 @@ function caractere(x, y, t) {
 function dessiner(temps) {
     const t = temps / 1000;
     cameraActuelle = tournerY(tournerX(CAMERA, angleV), angleH);
-    const angleLune=t*0.4;
-    lune=[1.5*Math.cos(angleLune),1,1.5*Math.sin(angleLune)];
+    angleLune=t*0.2;
+    lune=[-1.5*Math.cos(angleLune),1,1.5*Math.sin(angleLune)];
     const fps = 1000 / (temps - (dessiner.dernier || temps - 16));
     dessiner.dernier = temps;
     ctx.fillStyle = '#000';
